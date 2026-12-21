@@ -51,10 +51,13 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       await authService.logout();
-      setUser(null);
       toast.success('Logged out successfully!');
-    } catch {
-      toast.error('Logout failed');
+    } catch (error) {
+      if (error.response?.status !== 401) {
+        toast.error('Logout failed');
+      }
+    } finally {
+      setUser(null);
     }
   };
 

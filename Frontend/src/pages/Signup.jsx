@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input.tsx';
 import { Label } from '@/components/ui/label';
+import AuthFooter from '@/components/AuthFooter';
 
 const Signup = () => {
   const [formData, setFormData] = useState({ fullName: '', email: '', password: '' });
@@ -30,29 +31,28 @@ const Signup = () => {
   };
 
   return (
-    <main className="auth-layout">
-      <aside className="auth-showcase">
-        <div className="auth-showcase-content">
-          <Link to="/" className="auth-brand" aria-label="Chatty home">
-            <span className="auth-brand-icon"><MessageCircle aria-hidden="true" /></span>
-            <span>chatty<span className="auth-brand-period">.</span></span>
-          </Link>
+    <div className="auth-page">
+      <main className="auth-layout">
+        <aside className="auth-showcase">
+          <div className="auth-showcase-content">
+            <Link to="/" className="auth-brand" aria-label="Chatty home">
+              <span className="auth-brand-icon"><MessageCircle aria-hidden="true" /></span>
+              <span>chatty<span className="auth-brand-period">.</span></span>
+            </Link>
 
-          <div className="auth-showcase-copy">
-            <span className="auth-eyebrow"><Sparkles size={15} /> A little closer, every day</span>
-            <h2>Make room<br />for good talks.</h2>
-            <p>Bring your favorite people together in a space that feels like yours. The best conversations start here.</p>
+            <div className="auth-showcase-copy">
+              <span className="auth-eyebrow"><Sparkles size={15} /> A little closer, every day</span>
+              <h2>Make room<br />for good talks.</h2>
+              <p>Bring your favorite people together in a space that feels like yours. The best conversations start here.</p>
+            </div>
+
+            <div className="auth-feature-list">
+              <div><span><Check size={15} /></span> Create a space for your people</div>
+              <div><span><Check size={15} /></span> Share moments as they happen</div>
+              <div><span><Check size={15} /></span> Join the conversation in seconds</div>
+            </div>
           </div>
-
-          <div className="auth-feature-list">
-            <div><span><Check size={15} /></span> Create a space for your people</div>
-            <div><span><Check size={15} /></span> Share moments as they happen</div>
-            <div><span><Check size={15} /></span> Join the conversation in seconds</div>
-          </div>
-
-          <div className="auth-showcase-footer">Good conversations have a place.</div>
-        </div>
-      </aside>
+        </aside>
 
       <section className="auth-form-panel">
         <Link to="/" className="auth-brand auth-mobile-brand" aria-label="Chatty home">
@@ -64,7 +64,7 @@ const Signup = () => {
           <CardHeader className="space-y-2 px-0 pb-2">
             <div className="auth-form-icon"><MessageCircle aria-hidden="true" /></div>
             <div className="space-y-2">
-              <CardTitle className="text-3xl font-semibold tracking-tight text-slate-950">Create your account</CardTitle>
+              <CardTitle className="text-3xl font-semibold tracking-tight text-foreground">Create your account</CardTitle>
               <CardDescription className="text-base">
                 A welcoming space for the people you care about.
               </CardDescription>
@@ -138,6 +138,9 @@ const Signup = () => {
         <p className="auth-legal">By creating an account, you agree to keep conversations kind and respectful.</p>
       </section>
     </main>
+
+      <AuthFooter />
+    </div>
   );
 };
 

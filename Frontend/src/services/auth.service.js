@@ -25,4 +25,26 @@ export const authService = {
     const response = await api.put('/api/auth/update-profile', { profilePic });
     return response.data;
   },
+
+  verifyEmail: async (token) => {
+    const response = await api.post(`/api/auth/verify-email/${encodeURIComponent(token)}`);
+    return response.data;
+  },
+
+  resendVerification: async () => {
+    const response = await api.post('/api/auth/resend-verification');
+    return response.data;
+  },
+
+  forgotPassword: async (email) => {
+    const response = await api.post('/api/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  resetPassword: async (token, password) => {
+    const response = await api.post(`/api/auth/reset-password/${encodeURIComponent(token)}`, {
+      password,
+    });
+    return response.data;
+  },
 };

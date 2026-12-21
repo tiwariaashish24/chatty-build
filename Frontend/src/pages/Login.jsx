@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, LockKeyhole, MessageCircle, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, LockKeyhole, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input.tsx';
 import { Label } from '@/components/ui/label';
+import AuthFooter from '@/components/AuthFooter';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
@@ -33,29 +34,27 @@ const Login = () => {
   };
 
   return (
-    <main className="auth-layout">
-      <aside className="auth-showcase">
-        <div className="auth-showcase-content">
-          <Link to="/" className="auth-brand" aria-label="Chatty home">
-            <span className="auth-brand-icon"><MessageCircle aria-hidden="true" /></span>
-            <span>chatty<span className="auth-brand-period">.</span></span>
-          </Link>
+    <div className="auth-page">
+      <main className="auth-layout">
+        <aside className="auth-showcase">
+          <div className="auth-showcase-content">
+            <Link to="/" className="auth-brand" aria-label="Chatty home">
+              <span className="auth-brand-icon"><MessageCircle aria-hidden="true" /></span>
+              <span>chatty<span className="auth-brand-period">.</span></span>
+            </Link>
 
-          <div className="auth-showcase-copy">
-            <span className="auth-eyebrow"><Sparkles size={15} /> A calmer way to connect</span>
-            <h2>Your people.<br />Your conversations.</h2>
-            <p>Thoughtful conversations, all in one place. Catch up with your people and pick up right where you left off.</p>
+            <div className="auth-showcase-copy">
+              <h2>Your people.<br />Your conversations.</h2>
+              <p>Thoughtful conversations, all in one place. Catch up with your people and pick up right where you left off.</p>
+            </div>
+
+            <div className="auth-feature-list">
+              <div><span><Check size={15} /></span> Private, secure conversations</div>
+              <div><span><Check size={15} /></span> Spaces for every group</div>
+              <div><span><Check size={15} /></span> Stay close, wherever you are</div>
+            </div>
           </div>
-
-          <div className="auth-feature-list">
-            <div><span><Check size={15} /></span> Private, secure conversations</div>
-            <div><span><Check size={15} /></span> Spaces for every group</div>
-            <div><span><Check size={15} /></span> Stay close, wherever you are</div>
-          </div>
-
-          <div className="auth-showcase-footer">Made for the conversations that matter.</div>
-        </div>
-      </aside>
+        </aside>
 
       <section className="auth-form-panel">
         <Link to="/" className="auth-brand auth-mobile-brand" aria-label="Chatty home">
@@ -67,7 +66,7 @@ const Login = () => {
           <CardHeader className="space-y-2 px-0 pb-2">
             <div className="auth-form-icon"><MessageCircle aria-hidden="true" /></div>
             <div className="space-y-2">
-              <CardTitle className="text-3xl font-semibold tracking-tight text-slate-950">Welcome back</CardTitle>
+              <CardTitle className="text-3xl font-semibold tracking-tight text-foreground">Welcome back</CardTitle>
               <CardDescription className="text-base">
                 Sign in to pick up where your conversations left off.
               </CardDescription>
@@ -93,7 +92,12 @@ const Login = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <span className="text-xs text-muted-foreground">At least 6 characters</span>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
                 </div>
                 <Input
                   id="password"
@@ -129,6 +133,9 @@ const Login = () => {
         <p className="auth-legal">By continuing, you agree to keep conversations kind and respectful.</p>
       </section>
     </main>
+
+      <AuthFooter />
+    </div>
   );
 };
 
