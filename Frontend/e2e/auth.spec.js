@@ -11,7 +11,9 @@ test('sign up, reject invalid login, then log in and retain the session', async 
 
   await page.route('**/socket.io/**', (route) => route.abort());
   await page.route('**/api/auth/check', (route) =>
-    route.fulfill({ json: signedInUser }),
+    signedInUser
+      ? route.fulfill({ status: 200, json: signedInUser })
+      : route.fulfill({ status: 401, json: { message: 'Unauthorized - No token provided' } }),
   );
   await page.route('**/api/auth/signup', async (route) => {
     signedInUser = user;
@@ -39,17 +41,18 @@ test('sign up, reject invalid login, then log in and retain the session', async 
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/signup');
-  await page.getByLabel('Full Name').fill(user.fullName);
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Full name').fill(user.fullName);
+  await page.getByLabel('Email address').fill(user.email);
   await page.getByLabel('Password').fill('correct-password');
   await page.getByRole('button', { name: 'Sign Up' }).click();
 
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByText('No conversations yet.')).toBeVisible();
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page.getByText('No conversations yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Open profile settings' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/);
 
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Email address').fill(user.email);
   await page.getByLabel('Password').fill('wrong-password');
   await page.getByRole('button', { name: 'Log In' }).click();
   await expect(page.getByText('Invalid Credentials')).toBeVisible();
@@ -58,7 +61,7 @@ test('sign up, reject invalid login, then log in and retain the session', async 
   await page.getByRole('button', { name: 'Log In' }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await page.reload();
-  await expect(page.getByText('No conversations yet.')).toBeVisible();
+  await expect(page.getByText('No conversations yet')).toBeVisible();
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.setViewportSize({ width: 1440, height: 900 });
