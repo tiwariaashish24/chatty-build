@@ -8,31 +8,42 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 export const SocketProvider = ({ children }) => {
   const [onlineUsers, setOnlineUsers] = useState([]);
   const { user } = useAuth();
-  const userId = user?._id;
+  const userId = user?._id ? String(user._id) : undefined;
   const socket = useMemo(
     () => (userId ? io(SOCKET_URL, { withCredentials: true, autoConnect: false }) : null),
     [userId],
   );
 
   useEffect(() => {
-    if (!socket) return undefined;
+    if (!socket || !userId) return undefined;
 
-    const handleConnect = () => socket.emit('userConnected', userId);
+    const handleConnect = () => {
+      socket.emit('userConnected', userId);
+    };
+    const handleOnlineUsers = (userIds) => {
+      if (!Array.isArray(userIds)) return;
+      setOnlineUsers(Array.from(new Set(userIds.map(String))));
+    };
     const handleUserOnline = ({ userId: onlineUserId }) => {
+      if (!onlineUserId) return;
+      const normalizedId = String(onlineUserId);
       setOnlineUsers((currentUsers) =>
-        currentUsers.includes(onlineUserId)
+        currentUsers.includes(normalizedId)
           ? currentUsers
-          : [...currentUsers, onlineUserId],
+          : [...currentUsers, normalizedId],
       );
     };
     const handleUserOffline = ({ userId: offlineUserId }) => {
+      if (!offlineUserId) return;
+      const normalizedId = String(offlineUserId);
       setOnlineUsers((currentUsers) =>
-        currentUsers.filter((currentUserId) => currentUserId !== offlineUserId),
+        currentUsers.filter((currentUserId) => currentUserId !== normalizedId),
       );
     };
     const handleDisconnect = () => setOnlineUsers([]);
 
     socket.on('connect', handleConnect);
+    socket.on('onlineUsers', handleOnlineUsers);
     socket.on('userOnline', handleUserOnline);
     socket.on('userOffline', handleUserOffline);
     socket.on('disconnect', handleDisconnect);
