@@ -1,19 +1,65 @@
-import jwt from "jsonwebtoken"
+import crypto from "crypto";
+import jwt from "jsonwebtoken";
 
-export const generateToken = (userId, res)  => {
-    const token = jwt.sign({userId}, process.env.JWT_SECRET, {
-    expiresIn:"7d"
+const JWT_COOKIE_NAME = "jwt";
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const hashToken = (rawToken) =>
+  crypto.createHash("sha256").update(String(rawToken)).digest("hex");
+
+export const createOpaqueToken = (expiresInMs) => {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  return {
+    rawToken,
+    tokenHash: hashToken(rawToken),
+    expiresAt: new Date(Date.now() + expiresInMs),
+  };
+};
+
+export const getCookieOptions = () => ({
+  httpOnly: true, // Prevent JavaScript access (XSS mitigation)
+  sameSite: "strict", // Mitigate CSRF on cross-site requests
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
 });
 
-res.cookie("jwt", token,{
-    maxAge : 7 *24 * 60 * 60 *1000,
-    httpOnly: true, //prevent xss attacks cross-site scropting attacks
-    sameSite: "strict",
-    secure: process.env.NODE_ENV !== "development"
+export const generateToken = (userId, res) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
+  }
 
-})
-return token;
-}
+  const token = jwt.sign({ userId: String(userId) }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
 
+  res.cookie(JWT_COOKIE_NAME, token, {
+    ...getCookieOptions(),
+    maxAge: SEVEN_DAYS_MS,
+  });
 
+  return token;
+};
 
+export const clearToken = (res) => {
+  res.clearCookie(JWT_COOKIE_NAME, getCookieOptions());
+};
+
+export const parseCookieHeader = (cookieHeader = "") => {
+  const cookies = {};
+  if (typeof cookieHeader !== "string" || !cookieHeader) return cookies;
+
+  cookieHeader.split(";").forEach((part) => {
+    const separatorIdx = part.indexOf("=");
+    if (separatorIdx === -1) return;
+    const key = part.slice(0, separatorIdx).trim();
+    const rawValue = part.slice(separatorIdx + 1).trim();
+    if (!key) return;
+    try {
+      cookies[key] = decodeURIComponent(rawValue);
+    } catch {
+      cookies[key] = rawValue;
+    }
+  });
+
+  return cookies;
+};
