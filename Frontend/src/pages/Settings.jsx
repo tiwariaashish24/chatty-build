@@ -2,28 +2,43 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { useTheme } from '@/contexts/ThemeContext';
 import { userService } from '@/services/user.service';
 import { authService } from '@/services/auth.service';
 import Avatar from '@/components/ui/Avatar';
+import Badge from '@/components/ui/Badge';
+import AppFooter from '@/components/AppFooter';
 import { Button } from '@/components/ui/button.tsx';
 import { Input } from '@/components/ui/input.tsx';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card.tsx';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card.tsx';
 import { Textarea } from '@/components/ui/textarea.tsx';
 import { Label } from '@/components/ui/label.tsx';
 import {
-  ArrowLeft,
-  User,
   Camera,
   Save,
   LogOut,
   Copy,
   Check,
+  Sun,
+  Moon,
+  Monitor,
+  Link2,
+  Image as ImageIcon,
+  Trash2,
 } from 'lucide-react';
+
+const THEME_OPTIONS = [
+  { id: 'dark', label: 'Dark', description: 'Charcoal & champagne gold', icon: Moon },
+  { id: 'light', label: 'Light', description: 'Warm off-white & muted gold', icon: Sun },
+  { id: 'system', label: 'System', description: 'Match OS appearance', icon: Monitor },
+];
 
 const Settings = () => {
   const { user, logout, updateUser } = useAuth();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
   const [copied, setCopied] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
   const [formData, setFormData] = useState({
@@ -35,30 +50,40 @@ const Settings = () => {
   });
 
   useEffect(() => {
+    const loadInviteCode = async () => {
+      try {
+        const data = await userService.generateInviteCode();
+        if (data?.inviteCode) setInviteCode(data.inviteCode);
+      } catch (error) {
+        console.error('Failed to load invite code:', error);
+      }
+    };
     loadInviteCode();
   }, []);
 
-  const loadInviteCode = async () => {
+  const isDirty =
+    formData.fullName !== (user?.fullName || '') ||
+    formData.username !== (user?.username || '') ||
+    formData.bio !== (user?.bio || '') ||
+    formData.profilePic !== (user?.profilePic || '') ||
+    formData.chatBackground !== (user?.chatBackground || '');
+
+  const handleCopyInviteLink = async () => {
+    if (!inviteCode) return;
+    const inviteLink = `${window.location.origin}/invite/${inviteCode}`;
     try {
-      const data = await userService.generateInviteCode();
-      setInviteCode(data.inviteCode);
-    } catch (error) {
-      console.error('Failed to load invite code:', error);
+      await navigator.clipboard.writeText(inviteLink);
+      setCopied(true);
+      toast.success('Invite link copied!');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Could not copy invite link');
     }
   };
 
-  const handleCopyInviteLink = () => {
-    const inviteLink = `${window.location.origin}/invite/${inviteCode}`;
-    navigator.clipboard.writeText(inviteLink);
-    setCopied(true);
-    toast.success('Invite link copied!');
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setLoading(true);
-
     try {
       const updatedUser = await userService.updateProfile(formData);
       updateUser(updatedUser);
@@ -75,224 +100,306 @@ const Settings = () => {
     navigate('/login');
   };
 
-  const handleProfilePicChange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    // In a real app, you would upload to Cloudinary here
-    // For now, we'll use a placeholder
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setFormData({ ...formData, profilePic: reader.result });
-    };
-    reader.readAsDataURL(file);
+  const handleResendVerification = async () => {
+    setResendingVerify(true);
+    try {
+      const data = await authService.resendVerification();
+      toast.success(data.message || 'Verification email sent!');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not send verification email');
+    } finally {
+      setResendingVerify(false);
+    }
   };
 
-  const handleChatBackgroundChange = async (e) => {
-    const file = e.target.files[0];
+  const readImageAsDataUrl = (file, field) => {
     if (!file) return;
-
     const reader = new FileReader();
     reader.onloadend = () => {
-      setFormData({ ...formData, chatBackground: reader.result });
+      setFormData((prev) => ({ ...prev, [field]: reader.result }));
     };
     reader.readAsDataURL(file);
   };
 
   return (
-    <div className="min-h-screen bg-[#1a1915]">
-      {/* Header */}
-      <div className="border-b border-[#3c3a36] bg-[#2a2824] px-4 py-4">
-        <div className="flex items-center justify-between max-w-4xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => navigate('/chat')}
-              aria-label="Back to chat"
-              className="text-gray-200 hover:bg-[#3c3a36]"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-xl font-semibold text-gray-100">Settings</h1>
-          </div>
-        </div>
-      </div>
+    <div className="h-full overflow-y-auto bg-background">
+      <div className="mx-auto max-w-4xl space-y-6 p-5 sm:p-8">
+        {/* Page Header */}
+        <header className="animate-soft-rise">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Personalize your profile, workspace theme, and invite preferences.
+          </p>
+        </header>
 
-      <div className="max-w-4xl mx-auto p-6 space-y-6">
         {/* Profile Card */}
-        <Card className="bg-[#2a2824] border-[#3c3a36]">
-          <CardHeader>
-            <CardTitle className="text-gray-100">Profile Settings</CardTitle>
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border/70 pb-5">
+            <CardTitle className="text-base font-semibold text-foreground">Profile</CardTitle>
+            <CardDescription>How you appear to friends and room members</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Profile Picture */}
-              <div className="flex items-center gap-6">
-                <div className="relative">
+              {/* Avatar Row */}
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+                <div className="relative w-fit">
                   <Avatar
                     src={formData.profilePic}
-                    alt={formData.fullName}
+                    alt={formData.fullName || user?.fullName || 'User'}
                     size="xl"
-                    className="h-24 w-24"
+                    className="size-20"
                   />
                   <label
                     htmlFor="profile-pic"
-                    className="absolute bottom-0 right-0 p-2 bg-[#6366f1] rounded-full cursor-pointer hover:bg-[#5558e3] transition-colors"
+                    title="Upload profile photo"
+                    className="btn-gold-gradient absolute right-0 bottom-0 grid size-7 cursor-pointer place-items-center rounded-full border-2 border-card"
                   >
-                    <Camera className="h-4 w-4 text-white" />
+                    <Camera className="size-3.5" />
                   </label>
                   <input
                     id="profile-pic"
                     type="file"
                     accept="image/*"
-                    onChange={handleProfilePicChange}
+                    onChange={(e) => readImageAsDataUrl(e.target.files?.[0], 'profilePic')}
                     className="hidden"
                   />
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-100">{formData.fullName}</h3>
-                  <p className="text-sm text-gray-400">{formData.email}</p>
+                <div className="min-w-0">
+                  <h3 className="truncate text-base font-semibold text-foreground">
+                    {formData.fullName || user?.fullName || 'Your Name'}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm text-muted-foreground">{user?.email || ''}</p>
+                    <Badge variant={user?.isEmailVerified ? 'success' : 'gold'}>
+                      {user?.isEmailVerified ? 'Verified' : 'Unverified'}
+                    </Badge>
+                    {!user?.isEmailVerified && (
+                      <button
+                        type="button"
+                        onClick={handleResendVerification}
+                        disabled={resendingVerify}
+                        className="text-xs font-medium text-primary hover:underline disabled:opacity-60"
+                      >
+                        {resendingVerify ? 'Sending…' : 'Resend link'}
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground/80">
+                    JPG, PNG, or GIF. Click the camera badge to change your photo.
+                  </p>
                 </div>
               </div>
 
-              {/* Full Name */}
-              <div className="space-y-2">
-                <Label htmlFor="fullName" className="text-gray-200">Full Name</Label>
-                <Input
-                  id="fullName"
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="bg-[#1a1915] border-[#3c3a36] text-gray-100"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">Full name</Label>
+                  <Input
+                    id="fullName"
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    className="rounded-xl bg-input"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="username">Username</Label>
+                  <Input
+                    id="username"
+                    value={formData.username}
+                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                    placeholder="Choose a unique username"
+                    className="rounded-xl bg-input"
+                  />
+                </div>
               </div>
 
-              {/* Username */}
               <div className="space-y-2">
-                <Label htmlFor="username" className="text-gray-200">Username</Label>
-                <Input
-                  id="username"
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  placeholder="Choose a unique username"
-                  className="bg-[#1a1915] border-[#3c3a36] text-gray-100"
-                />
-              </div>
-
-              {/* Bio */}
-              <div className="space-y-2">
-                <Label htmlFor="bio" className="text-gray-200">Bio</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="bio">Bio</Label>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    {formData.bio.length}/500
+                  </span>
+                </div>
                 <Textarea
                   id="bio"
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                  placeholder="Tell us about yourself..."
+                  placeholder="Tell people a little about yourself..."
                   maxLength={500}
-                  rows={4}
-                  className="bg-[#1a1915] border-[#3c3a36] text-gray-100 resize-none"
+                  rows={3}
+                  className="resize-none rounded-xl bg-input"
                 />
-                <p className="text-xs text-gray-400">{formData.bio.length}/500</p>
               </div>
 
-              {/* Chat Background */}
-              <div className="space-y-2">
-                <Label htmlFor="chat-background" className="text-gray-200">Chat Background</Label>
-                <div className="flex gap-4">
-                  <div className="relative">
+              {/* Chat Wallpaper */}
+              <div className="space-y-2.5 border-t border-border/70 pt-5">
+                <Label htmlFor="chat-background">Chat wallpaper</Label>
+                <div className="flex flex-col gap-4 rounded-xl border border-border/70 bg-muted/30 p-4 sm:flex-row sm:items-center">
+                  <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
                     {formData.chatBackground ? (
                       <img
                         src={formData.chatBackground}
-                        alt="Chat background"
-                        className="h-24 w-24 object-cover rounded-lg"
+                        alt="Chat wallpaper preview"
+                        className="size-full object-cover"
                       />
                     ) : (
-                      <div className="h-24 w-24 bg-[#1a1915] border border-[#3c3a36] rounded-lg flex items-center justify-center">
-                        <span className="text-gray-400 text-sm">No background</span>
+                      <div className="flex size-full items-center justify-center bg-surface-secondary text-text-subtle">
+                        <ImageIcon className="size-5 opacity-60" />
                       </div>
                     )}
-                    <label
-                      htmlFor="chat-background"
-                      className="absolute bottom-0 right-0 p-2 bg-[#6366f1] rounded-full cursor-pointer hover:bg-[#5558e3] transition-colors"
-                    >
-                      <Camera className="h-4 w-4 text-white" />
-                    </label>
-                    <input
-                      id="chat-background"
-                      type="file"
-                      accept="image/*"
-                      onChange={handleChatBackgroundChange}
-                      className="hidden"
-                    />
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-400 mb-2">Customize your chat background</p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setFormData({ ...formData, chatBackground: '' })}
-                      className="border-[#3c3a36] text-gray-200 hover:bg-[#3c3a36]"
-                    >
-                      Remove Background
-                    </Button>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      Customize the background texture shown behind your direct messages.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        htmlFor="chat-background"
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                      >
+                        <Camera className="size-3.5" />
+                        Upload image
+                      </label>
+                      <input
+                        id="chat-background"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => readImageAsDataUrl(e.target.files?.[0], 'chatBackground')}
+                        className="hidden"
+                      />
+                      {formData.chatBackground && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => setFormData({ ...formData, chatBackground: '' })}
+                          className="rounded-lg text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                          Remove
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="bg-[#6366f1] hover:bg-[#5558e3]"
-              >
-                <Save className="h-4 w-4 mr-2" />
-                {loading ? 'Saving...' : 'Save Changes'}
-              </Button>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-5">
+                <p className="text-xs text-muted-foreground">
+                  {isDirty ? 'You have unsaved changes.' : 'All changes are saved.'}
+                </p>
+                <Button
+                  type="submit"
+                  disabled={loading || !isDirty}
+                  className="btn-gold-gradient rounded-[10px]"
+                >
+                  <Save className="size-4" />
+                  {loading ? 'Saving...' : 'Save changes'}
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
 
-        {/* Invite Card */}
-        <Card className="bg-[#2a2824] border-[#3c3a36]">
-          <CardHeader>
-            <CardTitle className="text-gray-100">Invite Friends</CardTitle>
+        {/* Appearance Card */}
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border/70 pb-5">
+            <CardTitle className="text-base font-semibold text-foreground">Appearance</CardTitle>
+            <CardDescription>Choose how Chatty looks across your workspace</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-gray-400 text-sm">
-              Share your unique invite link with friends to add them directly to your contacts.
-            </p>
-            <div className="flex gap-2">
+          <CardContent className="pt-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {THEME_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const isSelected = theme === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setTheme(option.id)}
+                    className={`flex flex-col items-start gap-2 rounded-[12px] border p-4 text-left transition-colors duration-150 ${
+                      isSelected
+                        ? 'border-[var(--gold-border)] bg-[var(--gold-selected)]'
+                        : 'border-border bg-surface-elevated/50 hover:bg-accent'
+                    }`}
+                  >
+                    <div
+                      className={`grid size-8 place-items-center rounded-[8px] ${
+                        isSelected
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-secondary text-muted-foreground'
+                      }`}
+                    >
+                      <Icon className="size-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{option.label}</p>
+                      <p className="text-xs text-muted-foreground">{option.description}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Invite Link Card */}
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border/70 pb-5">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <Link2 className="size-4 text-primary" />
+              Invite friends
+            </CardTitle>
+            <CardDescription>
+              Share your unique link to add friends straight to your contacts list.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="flex flex-col gap-2.5 sm:flex-row">
               <Input
-                value={`${window.location.origin}/invite/${inviteCode}`}
+                value={inviteCode ? `${window.location.origin}/invite/${inviteCode}` : 'Generating link...'}
                 readOnly
-                className="bg-[#1a1915] border-[#3c3a36] text-gray-100 flex-1"
+                aria-label="Personal invite link"
+                className="flex-1 rounded-xl bg-input text-sm"
               />
               <Button
+                type="button"
+                variant="secondary"
                 onClick={handleCopyInviteLink}
-                variant="outline"
-                className="border-[#3c3a36] text-gray-200 hover:bg-[#3c3a36]"
+                disabled={!inviteCode}
+                className="shrink-0 rounded-xl"
               >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
+                {copied ? 'Copied' : 'Copy link'}
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Danger Zone */}
-        <Card className="bg-[#2a2824] border-[#3c3a36]">
-          <CardHeader>
-            <CardTitle className="text-gray-100">Account</CardTitle>
-          </CardHeader>
-          <CardContent>
+        {/* Account / Sign Out */}
+        <Card className="border-destructive/20 bg-card shadow-sm">
+          <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Sign out</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                End your current session on this device. You can sign back in anytime.
+              </p>
+            </div>
             <Button
+              type="button"
+              variant="destructive"
               onClick={handleLogout}
-              variant="outline"
-              className="border-red-500/50 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+              className="shrink-0 rounded-xl"
             >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
+              <LogOut className="size-4" />
+              Sign out
             </Button>
           </CardContent>
         </Card>
+
+        <AppFooter className="mt-10" />
       </div>
     </div>
   );

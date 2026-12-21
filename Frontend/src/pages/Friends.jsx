@@ -1,23 +1,29 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { useAuth } from '@/hooks/use-auth';
 import { useSocket } from '@/hooks/use-socket';
+import { useCall } from '@/hooks/use-call';
 import { userService } from '@/services/user.service';
 import Avatar from '@/components/ui/Avatar';
 import Badge from '@/components/ui/Badge';
+import AppFooter from '@/components/AppFooter';
 import { Button } from '@/components/ui/button.tsx';
 import { Input } from '@/components/ui/input.tsx';
 import { Card, CardContent } from '@/components/ui/card.tsx';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs.tsx';
 import {
-  ArrowLeft,
   Search,
   UserPlus,
   UserCheck,
   UserX,
   MessageSquare,
   Users,
+  Link2,
+  Copy,
+  Check,
+  Loader2,
+  Phone,
+  Video,
 } from 'lucide-react';
 
 const Friends = () => {
@@ -25,20 +31,27 @@ const Friends = () => {
   const [friendRequests, setFriendRequests] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searching, setSearching] = useState(false);
   const [activeTab, setActiveTab] = useState('friends');
   const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
-  const { onlineUsers, socket } = useSocket();
+  const [inviteCode, setInviteCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  const { onlineUsers = [], socket } = useSocket();
+  const { startDirectCall, isInCall } = useCall();
   const navigate = useNavigate();
 
-  const handleTabChange = (value) => {
-    setActiveTab(value);
-  };
+  const isOnline = useCallback(
+    (person) => {
+      const id = typeof person === 'string' ? person : person?._id;
+      return onlineUsers.includes(id) || (typeof person === 'object' && Boolean(person?.isOnline));
+    },
+    [onlineUsers],
+  );
 
   const loadFriends = useCallback(async () => {
     try {
       const data = await userService.getFriends();
-      setFriends(data);
+      setFriends(Array.isArray(data) ? data : []);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not load friends');
     } finally {
@@ -49,26 +62,57 @@ const Friends = () => {
   const loadFriendRequests = useCallback(async () => {
     try {
       const data = await userService.getFriendRequests();
-      setFriendRequests(data);
+      setFriendRequests(Array.isArray(data) ? data : []);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not load friend requests');
     }
   }, []);
 
   useEffect(() => {
-    loadFriends();
-    loadFriendRequests();
-  }, [loadFriends, loadFriendRequests]);
+    let active = true;
+    userService
+      .getFriends()
+      .then((data) => {
+        if (active) setFriends(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (active) toast.error(error.response?.data?.message || 'Could not load friends');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    userService
+      .getFriendRequests()
+      .then((data) => {
+        if (active) setFriendRequests(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (active) toast.error(error.response?.data?.message || 'Could not load friend requests');
+      });
+
+    userService
+      .generateInviteCode()
+      .then((data) => {
+        if (active && data?.inviteCode) setInviteCode(data.inviteCode);
+      })
+      .catch(() => {
+        // Optional enhancement; silently skip if unavailable
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!socket) return undefined;
 
-    const handleFriendRequestReceived = ({ senderId }) => {
+    const handleFriendRequestReceived = () => {
       loadFriendRequests();
       toast.success('New friend request received!');
     };
-
-    const handleFriendRequestAccepted = ({ recipientId }) => {
+    const handleFriendRequestAccepted = () => {
       loadFriends();
       toast.success('Friend request accepted!');
     };
@@ -82,20 +126,24 @@ const Friends = () => {
     };
   }, [socket, loadFriendRequests, loadFriends]);
 
-  const handleSearch = async (e) => {
-    const query = e.target.value;
+  const handleSearch = async (event) => {
+    const query = event.target.value;
     setSearchQuery(query);
 
     if (query.trim().length < 2) {
       setSearchResults([]);
+      setSearching(false);
       return;
     }
 
+    setSearching(true);
     try {
       const results = await userService.searchUsers(query);
-      setSearchResults(results);
+      setSearchResults(Array.isArray(results) ? results : []);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Search failed');
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -103,7 +151,7 @@ const Friends = () => {
     try {
       await userService.sendFriendRequest(recipientId);
       toast.success('Friend request sent!');
-      setSearchResults(searchResults.filter((u) => u._id !== recipientId));
+      setSearchResults((prev) => prev.filter((u) => u._id !== recipientId));
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not send friend request');
     }
@@ -113,7 +161,7 @@ const Friends = () => {
     try {
       await userService.acceptFriendRequest(senderId);
       toast.success('Friend added!');
-      setFriendRequests(friendRequests.filter((req) => req._id !== senderId));
+      setFriendRequests((prev) => prev.filter((req) => req._id !== senderId));
       loadFriends();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not accept request');
@@ -123,8 +171,8 @@ const Friends = () => {
   const handleRejectRequest = async (senderId) => {
     try {
       await userService.rejectFriendRequest(senderId);
-      toast.success('Request rejected');
-      setFriendRequests(friendRequests.filter((req) => req._id !== senderId));
+      toast.success('Request declined');
+      setFriendRequests((prev) => prev.filter((req) => req._id !== senderId));
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not reject request');
     }
@@ -134,268 +182,375 @@ const Friends = () => {
     try {
       await userService.removeFriend(friendId);
       toast.success('Friend removed');
-      setFriends(friends.filter((f) => f._id !== friendId));
+      setFriends((prev) => prev.filter((f) => f._id !== friendId));
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not remove friend');
     }
   };
 
-  const isOnline = (userId) => onlineUsers.includes(userId);
+  const handleCopyInviteLink = async () => {
+    if (!inviteCode) {
+      navigate('/settings');
+      return;
+    }
+    const inviteLink = `${window.location.origin}/invite/${inviteCode}`;
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopied(true);
+      toast.success('Invite link copied!');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Could not copy invite link');
+    }
+  };
+
+  const onlineFriendsCount = useMemo(
+    () => friends.filter((f) => isOnline(f)).length,
+    [friends, isOnline],
+  );
 
   return (
-    <div className="min-h-screen bg-[#1a1915]">
-      {/* Header */}
-      <div className="border-b border-[#3c3a36] bg-[#2a2824] px-4 py-4">
-        <div className="flex items-center justify-between max-w-6xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => navigate('/chat')}
-              aria-label="Back to chat"
-              className="text-gray-200 hover:bg-[#3c3a36]"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-xl font-semibold text-gray-100">Friends</h1>
+    <div className="h-full overflow-y-auto bg-background">
+      <div className="mx-auto max-w-6xl space-y-6 p-5 sm:p-8">
+        {/* Page Header */}
+        <header className="animate-soft-rise flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Contacts
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your friends, review incoming requests, and invite new people.
+            </p>
           </div>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="success" className="gap-1.5 px-3 py-1">
+              <span className="size-1.5 rounded-full bg-[#10B981]" />
+              {onlineFriendsCount} online
+            </Badge>
+            <Button
+              variant="outline"
+              onClick={handleCopyInviteLink}
+              className="rounded-xl border-border bg-card"
+            >
+              {copied ? <Check className="size-4 text-emerald-500" /> : <Link2 className="size-4" />}
+              {copied ? 'Link copied' : 'Copy invite link'}
+            </Button>
+          </div>
+        </header>
 
-      <div className="max-w-6xl mx-auto p-4">
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="mt-6">
-          <TabsList className="bg-[#2a2824] border border-[#3c3a36] p-1">
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="h-11 rounded-xl border border-border bg-card p-1">
             <TabsTrigger
               value="friends"
-              className="data-[state=active]:bg-[#3c3a36] data-[state=active]:text-gray-100 text-gray-400"
+              className="rounded-lg px-4 text-xs font-semibold tracking-normal normal-case text-muted-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm after:hidden"
             >
-              <Users className="h-4 w-4 mr-2" />
+              <Users className="size-3.5" />
               Friends ({friends.length})
             </TabsTrigger>
             <TabsTrigger
               value="requests"
-              className="data-[state=active]:bg-[#3c3a36] data-[state=active]:text-gray-100 text-gray-400"
+              className="rounded-lg px-4 text-xs font-semibold tracking-normal normal-case text-muted-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm after:hidden"
             >
-              <UserPlus className="h-4 w-4 mr-2" />
-              Requests ({friendRequests.length})
+              <UserPlus className="size-3.5" />
+              Requests
+              {friendRequests.length > 0 && (
+                <span className="ml-1 rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {friendRequests.length}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger
               value="add"
-              className="data-[state=active]:bg-[#3c3a36] data-[state=active]:text-gray-100 text-gray-400"
+              className="rounded-lg px-4 text-xs font-semibold tracking-normal normal-case text-muted-foreground data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm after:hidden"
             >
-              <Search className="h-4 w-4 mr-2" />
-              Add Friends
+              <Search className="size-3.5" />
+              Add People
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="friends" className="mt-6">
-            <div className="space-y-4">
-              {loading ? (
-                <div className="text-center py-8 text-gray-400">Loading friends...</div>
-              ) : friends.length === 0 ? (
-                <Card className="bg-[#2a2824] border-[#3c3a36]">
-                  <CardContent className="text-center py-12">
-                    <Users className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                    <h3 className="text-lg font-medium text-gray-100 mb-2">No friends yet</h3>
-                    <p className="text-gray-400 mb-4">
-                      Start by adding friends to chat with them
-                    </p>
-                    <Button
-                      onClick={() => setActiveTab('add')}
-                      className="bg-[#6366f1] hover:bg-[#5558e3]"
-                    >
-                      <UserPlus className="h-4 w-4 mr-2" />
-                      Add Friends
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                friends.map((friend) => (
-                  <Card
-                    key={friend._id}
-                    className="bg-[#2a2824] border-[#3c3a36] hover:shadow-md transition-shadow"
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={friend.profilePic}
-                            alt={friend.fullName}
-                            online={isOnline(friend._id)}
-                            size="lg"
-                          />
-                          <div>
-                            <h3 className="font-semibold text-gray-100">{friend.fullName}</h3>
-                            <p className="text-sm text-gray-400">{friend.email}</p>
-                            {isOnline(friend._id) && (
-                              <Badge variant="success" className="mt-1">Online</Badge>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => navigate(`/chat?user=${friend._id}`)}
-                            className="text-gray-200 hover:bg-[#3c3a36]"
-                          >
-                            <MessageSquare className="h-4 w-4 mr-2" />
-                            Chat
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveFriend(friend._id)}
-                            className="text-red-400 hover:text-red-300 hover:bg-red-900/20"
-                          >
-                            <UserX className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="requests" className="mt-6">
-            <div className="space-y-4">
-              {friendRequests.length === 0 ? (
-                <Card className="bg-[#2a2824] border-[#3c3a36]">
-                  <CardContent className="text-center py-12">
-                    <UserPlus className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                    <h3 className="text-lg font-medium text-gray-100 mb-2">No pending requests</h3>
-                    <p className="text-gray-400">
-                      When someone sends you a friend request, it will appear here
-                    </p>
-                  </CardContent>
-                </Card>
-              ) : (
-                friendRequests.map((request) => (
-                  <Card
-                    key={request._id}
-                    className="bg-[#2a2824] border-[#3c3a36]"
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={request.profilePic}
-                            alt={request.fullName}
-                            online={isOnline(request._id)}
-                            size="lg"
-                          />
-                          <div>
-                            <h3 className="font-semibold text-gray-100">{request.fullName}</h3>
-                            <p className="text-sm text-gray-400">{request.email}</p>
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            onClick={() => handleAcceptRequest(request._id)}
-                            className="bg-[#6366f1] hover:bg-[#5558e3]"
-                          >
-                            <UserCheck className="h-4 w-4 mr-2" />
-                            Accept
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRejectRequest(request._id)}
-                            className="text-red-400 hover:text-red-300 hover:bg-red-900/20"
-                          >
-                            <UserX className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="add" className="mt-6">
-            <div className="space-y-6">
-              {/* Invite Link Section */}
-              <Card className="bg-[#2a2824] border-[#3c3a36]">
-                <CardContent className="p-4">
-                  <h3 className="text-gray-100 font-semibold mb-3">Invite via Link</h3>
-                  <p className="text-gray-400 text-sm mb-3">
-                    Share your unique invite link to add friends directly
-                  </p>
-                  <Button
-                    onClick={() => navigate('/settings')}
-                    variant="outline"
-                    className="border-[#3c3a36] text-gray-200 hover:bg-[#3c3a36] w-full"
-                  >
-                    Get Invite Link
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* Search Section */}
-              <div className="space-y-4">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-                  <Input
-                    type="search"
-                    placeholder="Search users by name or email..."
-                    value={searchQuery}
-                    onChange={handleSearch}
-                    className="pl-9 bg-[#1a1915] border-[#3c3a36] text-gray-100 placeholder:text-gray-500"
-                  />
-                </div>
-
-                {searchQuery.length < 2 && (
-                  <div className="text-center py-8 text-gray-400">
-                    Type at least 2 characters to search for users
-                  </div>
-                )}
-
-                {searchQuery.length >= 2 && searchResults.length === 0 && (
-                  <div className="text-center py-8 text-gray-400">
-                    No users found matching your search
-                  </div>
-                )}
-
-                {searchResults.map((result) => (
-                  <Card
-                    key={result._id}
-                    className="bg-[#2a2824] border-[#3c3a36]"
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={result.profilePic}
-                            alt={result.fullName}
-                            online={isOnline(result._id)}
-                            size="lg"
-                          />
-                          <div>
-                            <h3 className="font-semibold text-gray-100">{result.fullName}</h3>
-                            <p className="text-sm text-gray-400">{result.email}</p>
-                          </div>
-                        </div>
-                        <Button
-                          size="sm"
-                          onClick={() => handleSendFriendRequest(result._id)}
-                          className="bg-[#6366f1] hover:bg-[#5558e3]"
-                        >
-                          <UserPlus className="h-4 w-4 mr-2" />
-                          Add Friend
-                        </Button>
+          {/* Friends Tab */}
+          <TabsContent value="friends" className="mt-0">
+            {loading ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((idx) => (
+                  <Card key={idx} className="border-border bg-card">
+                    <CardContent className="flex items-center gap-3 p-4">
+                      <div className="size-11 animate-pulse rounded-full bg-muted" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3.5 w-2/3 animate-pulse rounded bg-muted" />
+                        <div className="h-3 w-4/5 animate-pulse rounded bg-muted/70" />
                       </div>
                     </CardContent>
                   </Card>
                 ))}
               </div>
+            ) : friends.length === 0 ? (
+              <Card className="border-dashed border-border bg-card/60 shadow-none">
+                <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+                  <div className="mb-4 grid size-14 place-items-center rounded-[16px] border border-[var(--gold-border)] bg-[var(--gold-selected)] text-primary">
+                    <Users className="size-6" />
+                  </div>
+                  <h3 className="text-base font-semibold text-foreground">No friends yet</h3>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    Search for teammates or share your invite link to build your contacts list.
+                  </p>
+                  <Button
+                    onClick={() => setActiveTab('add')}
+                    className="mt-5 rounded-xl"
+                  >
+                    <UserPlus className="size-4" />
+                    Add Friends
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {friends.map((friend) => {
+                  const online = isOnline(friend);
+                  return (
+                    <Card
+                      key={friend._id}
+                      className="group rounded-[12px] border-border bg-card transition-colors duration-150 hover:border-[var(--gold-border)]"
+                    >
+                      <CardContent className="flex h-full flex-col gap-4 p-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            src={friend.profilePic}
+                            alt={friend.fullName}
+                            online={online}
+                            size="lg"
+                            ringClassName="ring-card"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-sm font-semibold text-foreground">
+                              {friend.fullName}
+                            </h3>
+                            <p className="truncate text-xs text-muted-foreground">{friend.email}</p>
+                            <div className="mt-1">
+                              <Badge variant={online ? 'success' : 'default'}>
+                                {online ? 'Online' : 'Offline'}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-auto flex items-center gap-2 border-t border-border/60 pt-3">
+                          <Button
+                            size="sm"
+                            onClick={() => navigate(`/chat?user=${friend._id}`)}
+                            className="flex-1 rounded-lg"
+                          >
+                            <MessageSquare className="size-3.5" />
+                            Message
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => startDirectCall(friend, 'audio')}
+                            disabled={isInCall}
+                            aria-label={`Voice call ${friend.fullName}`}
+                            title="Voice call"
+                            className="rounded-lg text-muted-foreground hover:bg-emerald-500/12 hover:text-emerald-500"
+                          >
+                            <Phone className="size-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => startDirectCall(friend, 'video')}
+                            disabled={isInCall}
+                            aria-label={`Video call ${friend.fullName}`}
+                            title="Video call"
+                            className="rounded-lg text-muted-foreground hover:bg-primary/12 hover:text-primary"
+                          >
+                            <Video className="size-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleRemoveFriend(friend._id)}
+                            aria-label={`Remove ${friend.fullName}`}
+                            title="Remove friend"
+                            className="rounded-lg text-muted-foreground hover:bg-destructive/12 hover:text-destructive"
+                          >
+                            <UserX className="size-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Requests Tab */}
+          <TabsContent value="requests" className="mt-0 space-y-3">
+            {friendRequests.length === 0 ? (
+              <Card className="border-dashed border-border bg-card/60 shadow-none">
+                <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+                  <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
+                    <UserPlus className="size-6" />
+                  </div>
+                  <h3 className="text-base font-semibold text-foreground">No pending requests</h3>
+                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    When someone sends you a friend request, it will appear right here.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              friendRequests.map((request) => (
+                <Card key={request._id} className="border-border bg-card shadow-sm">
+                  <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar
+                        src={request.profilePic}
+                        alt={request.fullName}
+                        online={isOnline(request)}
+                        size="lg"
+                        ringClassName="ring-card"
+                      />
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-semibold text-foreground">
+                          {request.fullName}
+                        </h3>
+                        <p className="truncate text-xs text-muted-foreground">{request.email}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => handleAcceptRequest(request._id)}
+                        className="rounded-lg"
+                      >
+                        <UserCheck className="size-4" />
+                        Accept
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRejectRequest(request._id)}
+                        className="rounded-lg text-muted-foreground hover:bg-destructive/12 hover:text-destructive"
+                      >
+                        <UserX className="size-4" />
+                        Decline
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </TabsContent>
+
+          {/* Add Friends Tab */}
+          <TabsContent value="add" className="mt-0 space-y-5">
+            {/* Inline Invite Link Card */}
+            <Card className="border-[var(--gold-border)] bg-card">
+              <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Link2 className="size-4 text-primary" />
+                    Invite via personal link
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Share your invite URL so friends can connect with you in one click.
+                  </p>
+                </div>
+                {inviteCode ? (
+                  <div className="flex w-full items-center gap-2 sm:w-auto sm:min-w-[300px]">
+                    <Input
+                      readOnly
+                      value={`${window.location.origin}/invite/${inviteCode}`}
+                      aria-label="Invite link"
+                      className="h-9 flex-1 rounded-lg bg-input text-xs"
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={handleCopyInviteLink}
+                      className="shrink-0 rounded-lg"
+                    >
+                      {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+                      {copied ? 'Copied' : 'Copy'}
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate('/settings')}
+                    className="rounded-lg"
+                  >
+                    Manage in Settings
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Search Directory */}
+            <div className="space-y-4">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search people by name or email..."
+                  aria-label="Search people"
+                  value={searchQuery}
+                  onChange={handleSearch}
+                  className="h-11 rounded-xl border-border bg-card pl-10"
+                />
+                {searching && (
+                  <Loader2 className="absolute top-1/2 right-3.5 size-4 -translate-y-1/2 animate-spin text-primary" />
+                )}
+              </div>
+
+              {searchQuery.trim().length < 2 ? (
+                <div className="rounded-2xl border border-dashed border-border bg-card/40 py-12 text-center text-sm text-muted-foreground">
+                  Type at least 2 characters to search the directory.
+                </div>
+              ) : !searching && searchResults.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-border bg-card/40 py-12 text-center text-sm text-muted-foreground">
+                  No users found matching “{searchQuery}”.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {searchResults.map((result) => (
+                    <Card key={result._id} className="border-border bg-card shadow-sm">
+                      <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar
+                            src={result.profilePic}
+                            alt={result.fullName}
+                            online={isOnline(result)}
+                            size="lg"
+                            ringClassName="ring-card"
+                          />
+                          <div className="min-w-0">
+                            <h3 className="truncate text-sm font-semibold text-foreground">
+                              {result.fullName}
+                            </h3>
+                            <p className="truncate text-xs text-muted-foreground">{result.email}</p>
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => handleSendFriendRequest(result._id)}
+                          className="shrink-0 rounded-lg"
+                        >
+                          <UserPlus className="size-4" />
+                          Add Friend
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
           </TabsContent>
         </Tabs>
+
+        <AppFooter className="mt-10" />
       </div>
     </div>
   );
