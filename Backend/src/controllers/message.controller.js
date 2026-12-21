@@ -57,6 +57,15 @@ export const getMessages = async(req, res) => {
 export const getRoomMessages = async(req, res) => {
     try {
         const { id: roomId } = req.params;
+        const userId = String(req.user._id);
+
+        const room = await Room.findById(roomId).select("members").lean();
+        if (!room) {
+            return res.status(404).json({ message: "Room not found" });
+        }
+        if (!room.members.some((memberId) => String(memberId) === userId)) {
+            return res.status(403).json({ message: "Not a member of this room" });
+        }
 
         const messages = await Message.find({
             roomId,
