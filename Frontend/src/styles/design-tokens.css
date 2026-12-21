@@ -1,97 +1,72 @@
 :root {
-  /* Design Tokens - Chatty Premium Theme */
-  
-  /* Colors */
-  --color-bg-main: #0B1020;
-  --color-bg-sidebar: #172338;
-  --color-bg-chat: #0F172A;
-  --color-bg-card: #1E293B;
-  --color-bg-elevated: #243247;
-  --color-bg-input: #0F172A;
-  
-  --color-accent-primary: #4F7CFF;
-  --color-accent-primary-hover: #3D5BC7;
-  --color-accent-secondary: #7C6CFF;
-  --color-accent-secondary-hover: #6354D9;
-  
-  --color-text-primary: #F8FAFC;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: #64748B;
-  
-  --color-border: rgba(148, 163, 184, 0.16);
-  --color-border-hover: rgba(148, 163, 184, 0.24);
-  
-  --color-success: #22C55E;
-  --color-error: #EF4444;
-  --color-warning: #F59E0B;
-  
-  /* Spacing */
+  /* Semantic Token Aliases — Chatty Charcoal & Champagne Gold */
+  --color-bg-main: var(--background);
+  --color-bg-sidebar: var(--sidebar);
+  --color-bg-chat: var(--background);
+  --color-bg-card: var(--card);
+  --color-bg-elevated: var(--surface-elevated);
+  --color-bg-hover: var(--surface-hover);
+  --color-bg-input: var(--input);
+
+  --color-accent-primary: var(--gold);
+  --color-accent-primary-hover: var(--gold-light);
+  --color-accent-secondary: var(--gold-muted);
+  --color-accent-selected: var(--gold-selected);
+
+  --color-text-primary: var(--foreground);
+  --color-text-secondary: var(--muted-foreground);
+  --color-text-muted: var(--text-subtle);
+
+  --color-border: var(--border);
+  --color-border-hover: var(--gold-border);
+
+  --color-success: var(--success);
+  --color-error: var(--destructive);
+  --color-warning: var(--warning);
+
+  /* Spacing scale: 4, 8, 12, 16, 20, 24, 32px */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2rem;
-  --spacing-2xl: 3rem;
-  
+  --spacing-md: 0.75rem;
+  --spacing-base: 1rem;
+  --spacing-lg: 1.25rem;
+  --spacing-xl: 1.5rem;
+  --spacing-2xl: 2rem;
+
   /* Border Radius */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
+  --radius-button: 0.5625rem;
+  --radius-card: 0.75rem;
+  --radius-bubble: 0.9375rem;
+  --radius-composer: 1.125rem;
+  --radius-popover: 0.875rem;
   --radius-full: 9999px;
-  
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-  
+
   /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-base: 200ms ease;
-  --transition-slow: 300ms ease;
-  
-  /* Typography */
-  --font-family: 'Public Sans Variable', system-ui, -apple-system, sans-serif;
-  
-  /* Z-index */
-  --z-dropdown: 100;
-  --z-sticky: 200;
-  --z-fixed: 300;
-  --z-modal-backdrop: 400;
-  --z-modal: 500;
-  --z-popover: 600;
-  --z-tooltip: 700;
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 250ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-family: 'Public Sans Variable', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-/* Apply design tokens as Tailwind-like utilities */
-.bg-main { background-color: var(--color-bg-main); }
-.bg-sidebar { background-color: var(--color-bg-sidebar); }
-.bg-chat { background-color: var(--color-bg-chat); }
-.bg-card { background-color: var(--color-bg-card); }
-.bg-elevated { background-color: var(--color-bg-elevated); }
-.bg-input { background-color: var(--color-bg-input); }
+.bg-main { background-color: var(--background); }
+.bg-sidebar { background-color: var(--sidebar); }
+.bg-chat { background-color: var(--background); }
+.bg-card { background-color: var(--card); }
+.bg-elevated { background-color: var(--surface-elevated); }
+.bg-input { background-color: var(--input); }
 
-.text-primary { color: var(--color-text-primary); }
-.text-secondary { color: var(--color-text-secondary); }
-.text-muted { color: var(--color-text-muted); }
+.text-primary { color: var(--foreground); }
+.text-secondary { color: var(--muted-foreground); }
+.text-muted { color: var(--text-subtle); }
 
-.border-custom { border-color: var(--color-border); }
-.border-custom-hover:hover { border-color: var(--color-border-hover); }
+.border-custom { border-color: var(--border); }
+.border-custom-hover:hover { border-color: var(--gold-border); }
 
-.bg-accent-primary { background-color: var(--color-accent-primary); }
-.bg-accent-primary-hover:hover { background-color: var(--color-accent-primary-hover); }
-.bg-accent-secondary { background-color: var(--color-accent-secondary); }
-.bg-accent-secondary-hover:hover { background-color: var(--color-accent-secondary-hover); }
+.bg-success { background-color: var(--success); }
+.bg-error { background-color: var(--destructive); }
+.bg-warning { background-color: var(--warning); }
 
-.text-accent-primary { color: var(--color-accent-primary); }
-.text-accent-secondary { color: var(--color-accent-secondary); }
-
-.bg-success { background-color: var(--color-success); }
-.bg-error { background-color: var(--color-error); }
-.bg-warning { background-color: var(--color-warning); }
-
-.text-success { color: var(--color-success); }
-.text-error { color: var(--color-error); }
-.text-warning { color: var(--color-warning); }
+.text-success { color: var(--success); }
+.text-error { color: var(--destructive); }
+.text-warning { color: var(--warning); }

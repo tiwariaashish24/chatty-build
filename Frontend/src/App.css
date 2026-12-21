@@ -2,16 +2,16 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #f8fafc;
+  background: var(--background);
 }
 
 .route-loading-spinner {
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 3px solid #e0e7ff;
-  border-top-color: #4f46e5;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--primary);
   border-radius: 50%;
-  animation: route-spin 0.8s linear infinite;
+  animation: route-spin 0.75s linear infinite;
 }
 
 @keyframes route-spin {
@@ -27,49 +27,53 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: #f5f7fb;
+  background: var(--background);
   text-align: left;
 }
 
-.chat-sidebar {
-  display: flex;
-  flex: 0 0 21rem;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  background: #fff;
-  transition: flex-basis 180ms ease;
+/* ============================================
+   Auth Layout (Login / Signup)
+   Theme-aware with proper contrast in dark & light
+   ============================================ */
+.auth-page {
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .auth-layout {
   display: grid;
   min-height: 100dvh;
-  background: #f7f8fc;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .auth-showcase {
   position: relative;
   display: none;
   overflow: hidden;
-  min-height: 100%;
-  padding: clamp(2.5rem, 5vw, 5rem);
-  color: #fff;
+  min-height: 100dvh;
+  padding: clamp(2rem, 3.5vw, 3.5rem) clamp(2rem, 4vw, 4rem) clamp(1.5rem, 2.5vw, 2.25rem);
+  color: #f8fafc;
   background:
-    radial-gradient(ellipse at 18% 80%, rgb(74 99 226 / 34%), transparent 45%),
-    radial-gradient(ellipse at 90% 15%, rgb(151 125 255 / 18%), transparent 42%),
-    linear-gradient(145deg, #101b39 0%, #172554 52%, #312e81 100%);
+    radial-gradient(ellipse at 16% 78%, rgb(79 124 255 / 26%), transparent 48%),
+    radial-gradient(ellipse at 86% 14%, rgb(168 85 247 / 18%), transparent 44%),
+    linear-gradient(155deg, #0b1122 0%, #111c3a 55%, #1c1942 100%);
+  border-right: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .auth-showcase::after {
   position: absolute;
-  right: -10rem;
+  right: -11rem;
   bottom: -14rem;
   width: 34rem;
   height: 34rem;
-  border: 1px solid rgb(255 255 255 / 9%);
+  border: 1px solid rgb(255 255 255 / 7%);
   border-radius: 50%;
   content: "";
-  box-shadow: 0 0 0 3rem rgb(255 255 255 / 2%), 0 0 0 7rem rgb(255 255 255 / 2%);
+  box-shadow: 0 0 0 3rem rgb(255 255 255 / 1.8%), 0 0 0 7rem rgb(255 255 255 / 1.5%);
   pointer-events: none;
 }
 
@@ -77,10 +81,12 @@
   position: relative;
   z-index: 1;
   display: flex;
-  width: min(100%, 37rem);
-  min-height: calc(100dvh - clamp(5rem, 10vw, 10rem));
+  width: min(100%, 38rem);
+  min-height: 100%;
   flex-direction: column;
+  justify-content: space-between;
   margin: 0 auto;
+  padding-bottom: 1rem;
 }
 
 .auth-brand {
@@ -89,128 +95,127 @@
   align-items: center;
   gap: 0.7rem;
   color: inherit;
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   font-weight: 750;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.05em;
   text-decoration: none;
 }
 
 .auth-brand-icon {
   display: grid;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.35rem;
+  height: 2.35rem;
   place-items: center;
   border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 0.8rem;
-  background: rgb(255 255 255 / 12%);
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #4f7cff 0%, #7c6cff 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgb(79 124 255 / 28%);
 }
 
 .auth-brand-icon svg {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .auth-brand-period {
-  color: #a5b4fc;
+  color: #a855f7;
 }
 
 .auth-showcase-copy {
-  max-width: 35rem;
-  margin: auto 0 2.5rem;
-  padding-top: 5rem;
+  max-width: 34rem;
+  margin: auto 0;
+  padding: 3rem 0 2.5rem;
 }
 
 .auth-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  margin-bottom: 1.4rem;
-  color: #c7d2fe;
-  font-size: 0.8rem;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid rgb(168 85 247 / 28%);
+  border-radius: 9999px;
+  color: #d8b4fe;
+  background: rgb(168 85 247 / 10%);
+  font-size: 0.76rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .auth-showcase-copy h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(3rem, 5.4vw, 5.1rem);
-  font-weight: 650;
-  letter-spacing: -0.075em;
-  line-height: 1.04;
+  font-size: clamp(2.4rem, 4vw, 3.85rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
 }
 
 .auth-showcase-copy p {
   max-width: 29rem;
-  margin-top: 1.5rem;
-  color: rgb(235 239 255 / 75%);
-  font-size: 1.05rem;
-  line-height: 1.8;
+  margin-top: 1.1rem;
+  color: rgb(226 232 240 / 78%);
+  font-size: 0.98rem;
+  line-height: 1.7;
 }
 
 .auth-feature-list {
   display: grid;
-  gap: 1rem;
-  color: rgb(245 247 255 / 90%);
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  color: rgb(241 245 249 / 90%);
   font-size: 0.9rem;
 }
 
 .auth-feature-list > div {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.7rem;
 }
 
 .auth-feature-list > div > span {
   display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.4rem;
+  height: 1.4rem;
   place-items: center;
-  border: 1px solid rgb(199 210 254 / 25%);
+  border: 1px solid rgb(165 180 252 / 28%);
   border-radius: 50%;
   color: #c7d2fe;
-  background: rgb(255 255 255 / 7%);
-}
-
-.auth-showcase-footer {
-  margin-top: 3.5rem;
-  color: rgb(235 239 255 / 50%);
-  font-size: 0.8rem;
+  background: rgb(79 124 255 / 14%);
 }
 
 .auth-form-panel {
   display: flex;
   min-width: 0;
+  min-height: 100dvh;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 2rem 1.25rem;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .auth-mobile-brand {
   align-self: flex-start;
-  margin: 0 0 2rem max(0px, calc((100% - 28rem) / 2));
-  color: #172554;
-}
-
-.auth-mobile-brand .auth-brand-icon {
-  border-color: #e0e7ff;
-  color: #fff;
-  background: #4f46e5;
-  box-shadow: 0 5px 12px rgb(79 70 229 / 20%);
-}
-
-.auth-mobile-brand .auth-brand-period {
-  color: #4f46e5;
+  margin: 0 0 1.75rem max(0px, calc((100% - 27rem) / 2));
+  color: var(--foreground);
 }
 
 .auth-card {
-  width: min(100%, 28rem);
+  width: min(100%, 27rem);
   gap: 0;
-  padding: 2.25rem;
-  border-color: #e8eaf2;
-  background: #fff;
-  box-shadow: 0 20px 60px rgb(15 23 42 / 7%);
+  padding: 2.1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 24px 64px -20px rgb(0 0 0 / 32%);
+}
+
+.light .auth-card {
+  box-shadow: 0 20px 60px -16px rgb(15 23 42 / 10%);
 }
 
 .auth-card [data-slot="card-header"] {
@@ -221,6 +226,21 @@
   padding-bottom: 0;
 }
 
+.auth-card label {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.auth-card input {
+  background: var(--input);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.auth-card input::placeholder {
+  color: var(--muted-foreground);
+}
+
 .auth-form-icon {
   display: none;
 }
@@ -229,119 +249,43 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1.35rem;
-  color: #788196;
+  gap: 0.45rem;
+  margin-top: 1.25rem;
+  color: var(--muted-foreground);
   font-size: 0.75rem;
 }
 
-.auth-secure-note svg {
-  color: #68758c;
-}
-
 .auth-switch-copy {
-  margin-top: 1.5rem;
-  color: #697386;
-  font-size: 0.9rem;
+  margin-top: 1.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
   text-align: center;
 }
 
 .auth-text-link {
-  color: #4338ca;
-  font-weight: 650;
+  color: var(--primary);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .auth-text-link:hover {
-  color: #3730a3;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .auth-legal {
   max-width: 26rem;
-  margin-top: 1.25rem;
-  color: #98a0af;
+  margin-top: 1.15rem;
+  color: var(--muted-foreground);
+  opacity: 0.8;
   font-size: 0.72rem;
-  line-height: 1.6;
+  line-height: 1.55;
   text-align: center;
-}
-
-.chat-sidebar.is-closed {
-  flex-basis: 0;
-}
-
-.chat-main {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.chat-messages {
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.chat-message {
-  max-width: min(82%, 42rem);
-  overflow-wrap: anywhere;
-}
-
-.chat-header-details {
-  min-width: 0;
-}
-
-.chat-header-details h2,
-.chat-header-details p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chat-icon-button {
-  display: inline-flex;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem;
-}
-
-@media (max-width: 767px) {
-  .chat-sidebar {
-    flex-basis: 100%;
-  }
-
-  .chat-sidebar.is-closed,
-  .chat-layout.has-selection .chat-sidebar.is-open {
-    display: none;
-  }
-
-  .chat-layout:not(.has-selection) .chat-main,
-  .chat-layout.has-selection .chat-sidebar.is-open + .chat-main {
-    display: none;
-  }
-
-  .chat-layout.has-selection .chat-main {
-    display: flex;
-  }
-
-  .chat-layout.has-selection .chat-sidebar.is-open {
-    display: flex;
-  }
-
-  .chat-message {
-    max-width: 88%;
-  }
 }
 
 @media (min-width: 900px) {
   .auth-layout {
-    grid-template-columns: minmax(24rem, 0.95fr) minmax(32rem, 1.05fr);
+    grid-template-columns: minmax(25rem, 1fr) minmax(30rem, 1fr);
   }
 
   .auth-showcase {
@@ -349,7 +293,7 @@
   }
 
   .auth-form-panel {
-    padding: 3rem;
+    padding: 2.5rem;
   }
 
   .auth-mobile-brand {
@@ -359,13 +303,12 @@
 
 @media (max-width: 520px) {
   .auth-form-panel {
-    justify-content: flex-start;
+    justify-content: center;
     padding: 1.5rem 1rem 2rem;
   }
 
   .auth-card {
     padding: 1.5rem;
-    border-radius: 1.25rem;
   }
 }
 
@@ -378,54 +321,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Dark mode styles */
-.dark .chat-layout {
-  background: #0f172a;
-}
-
-.dark .chat-sidebar {
-  background: #1e293b;
-}
-
-.dark .chat-sidebar .border-b {
-  border-color: #334155;
-}
-
-.dark .chat-sidebar h2 {
-  color: #f1f5f9;
-}
-
-.dark .chat-sidebar p {
-  color: #94a3b8;
-}
-
-.dark .chat-messages {
-  background: #0f172a;
-}
-
-.dark .chat-message {
-  background: #1e293b;
-  color: #f1f5f9;
-}
-
-.dark .chat-header-details h2 {
-  color: #f1f5f9;
-}
-
-.dark .chat-header-details p {
-  color: #94a3b8;
-}
-
-.dark .border-t {
-  border-color: #334155;
-}
-
-.dark .border-b {
-  border-color: #334155;
-}
-
-.dark .border-r {
-  border-color: #334155;
 }

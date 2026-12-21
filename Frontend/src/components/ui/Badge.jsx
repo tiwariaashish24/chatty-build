@@ -2,17 +2,18 @@ import { Badge as ShadcnBadge } from '@/components/ui/badge.tsx';
 
 const Badge = ({ children, variant = 'default', className = '' }) => {
   const variants = {
-    default: 'bg-muted text-muted-foreground',
-    primary: 'bg-primary/10 text-primary',
-    success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    danger: 'border-red-200 bg-red-50 text-red-700',
-    warning: 'border-amber-200 bg-amber-50 text-amber-700',
+    default: 'border-border bg-secondary text-muted-foreground',
+    primary: 'border-[var(--gold-border)] bg-[var(--gold-selected)] text-primary',
+    gold: 'border-[var(--gold-border)] bg-[var(--gold-selected)] text-primary',
+    success: 'border-emerald-500/25 bg-emerald-500/12 text-emerald-500 dark:text-[#10B981]',
+    danger: 'border-destructive/25 bg-destructive/12 text-destructive',
+    warning: 'border-[var(--gold-border)] bg-[var(--gold-selected)] text-gold-light light:text-primary',
   };
 
   return (
     <ShadcnBadge
       variant="outline"
-      className={`${variants[variant] || variants.default} ${className}`}
+      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${variants[variant] || variants.default} ${className}`}
     >
       {children}
     </ShadcnBadge>
