@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { SocketProvider } from '@/contexts/SocketContext';
+import { CallProvider } from '@/contexts/CallContext';
+import CallOverlay from '@/components/calls/CallOverlay';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/hooks/use-auth';
@@ -14,6 +16,9 @@ import Friends from '@/pages/Friends';
 import Dashboard from '@/pages/Dashboard';
 import Settings from '@/pages/Settings';
 import Invite from '@/pages/Invite';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import VerifyEmail from '@/pages/VerifyEmail';
 import './App.css';
 
 const LoadingScreen = () => (
@@ -58,6 +63,16 @@ const AppRoutes = () => (
         </PublicRoute>
       }
     />
+    <Route
+      path="/forgot-password"
+      element={
+        <PublicRoute>
+          <ForgotPassword />
+        </PublicRoute>
+      }
+    />
+    <Route path="/reset-password/:token" element={<ResetPassword />} />
+    <Route path="/verify-email/:token" element={<VerifyEmail />} />
     <Route
       path="/chat"
       element={
@@ -118,7 +133,10 @@ const App = () => (
     <ThemeProvider>
       <AuthProvider>
         <SocketProvider>
-          <AppRoutes />
+          <CallProvider>
+            <AppRoutes />
+            <CallOverlay />
+          </CallProvider>
           <Toaster
             position="top-center"
             toastOptions={{ style: { pointerEvents: 'none' } }}
