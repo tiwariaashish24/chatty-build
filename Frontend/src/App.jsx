@@ -8,6 +8,8 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/hooks/use-auth';
 import AppShell from '@/components/AppShell';
+import AuthLayout from '@/components/AuthLayout';
+import Welcome from '@/pages/Welcome';
 import Chat from '@/pages/Chat';
 import Login from '@/pages/Login';
 import Rooms from '@/pages/Rooms';
@@ -27,14 +29,6 @@ const LoadingScreen = () => (
   </div>
 );
 
-const HomeRedirect = () => {
-  const { user, loading } = useAuth();
-
-  if (loading) return <LoadingScreen />;
-
-  return <Navigate to={user ? '/chat' : '/login'} replace />;
-};
-
 const PublicRoute = ({ children }) => {
   const { user, loading } = useAuth();
 
@@ -46,23 +40,17 @@ const PublicRoute = ({ children }) => {
 
 const AppRoutes = () => (
   <Routes>
-    <Route path="/" element={<HomeRedirect />} />
     <Route
-      path="/login"
       element={
         <PublicRoute>
-          <Login />
+          <AuthLayout />
         </PublicRoute>
       }
-    />
-    <Route
-      path="/signup"
-      element={
-        <PublicRoute>
-          <Signup />
-        </PublicRoute>
-      }
-    />
+    >
+      <Route path="/" element={<Welcome />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+    </Route>
     <Route
       path="/forgot-password"
       element={
