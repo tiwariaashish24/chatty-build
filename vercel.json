@@ -2,9 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "framework": null,
-  "installCommand": "cd Backend && npm ci && cd ../Frontend && npm ci",
-  "buildCommand": "cd Frontend && npm run build",
-  "outputDirectory": "Frontend/dist",
+  "installCommand": "if [ -d Frontend ]; then cd Backend && npm ci && cd ../Frontend && npm ci; else npm ci; fi",
+  "buildCommand": "if [ -d Frontend ]; then cd Frontend && npm run build; fi",
   "functions": {
     "api/*.js": {
       "maxDuration": 300,
