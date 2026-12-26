@@ -3,6 +3,8 @@ import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import jwt from "jsonwebtoken";
 import { createServer } from "http";
+import path from "path";
+import { fileURLToPath } from "url";
 import { Server } from "socket.io";
 
 import authRoutes from "./routes/auth.route.js";
@@ -10,7 +12,7 @@ import messageRoutes from "./routes/message.route.js";
 import roomRoutes from "./routes/room.route.js";
 import userRoutes from "./routes/user.route.js";
 import uploadRoutes from "./routes/upload.route.js";
-import { connectDB } from "./lib/db.js";
+import { connectDB, getDbReadyState } from "./lib/db.js";
 import { parseCookieHeader } from "./lib/util.js";
 import User from "./models/user.model.js";
 import Room from "./models/room.model.js";
@@ -22,16 +24,59 @@ const app = express();
 const PORT = process.env.PORT;
 
 const server = createServer(app);
+
+// Socket.IO shares the /api namespace so a single Vercel Function (api/*)
+// serves both REST and realtime traffic. Clients must use the websocket
+// transport (HTTP long-polling cannot survive serverless invocations).
+const SOCKET_PATH = "/api/socket.io";
 const io = new Server(server, {
+  path: SOCKET_PATH,
   cors: {
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    origin: (process.env.FRONTEND_URL || "http://localhost:5173")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     methods: ["GET", "POST"],
     credentials: true,
   },
 });
 
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(cookieParser());
+
+// Kick off the DB connection at module load so it overlaps with the first
+// request on cold starts. connectDB() caches the promise across invocations.
+const dbReady = connectDB();
+dbReady.catch(() => {
+  // Failure is surfaced per-request by the gate below; this only prevents
+  // an unhandled rejection from crashing the process.
+});
+
+// Once per cold start, clear stale online flags left by ungraceful restarts.
+dbReady
+  .then(() => User.updateMany({ isOnline: true }, { isOnline: false, status: "offline" }))
+  .catch(() => {});
+
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "chatty-backend",
+    db: getDbReadyState(),
+  });
+});
+
+// Gate all /api routes on an established MongoDB connection. Socket.IO
+// handshakes are intercepted by engine.io before Express, so they are not
+// affected; the socket auth middleware awaits connectDB() itself.
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    return next();
+  } catch {
+    return res.status(503).json({ message: "Database unavailable" });
+  }
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/message", messageRoutes);
@@ -44,6 +89,8 @@ app.set("io", io);
 // Verify JWT cookie on every Socket.IO handshake so clients cannot spoof userId
 io.use(async (socket, next) => {
   try {
+    await connectDB();
+
     if (!process.env.JWT_SECRET) {
       return next(new Error("Server authentication is misconfigured"));
     }
@@ -208,9 +255,7 @@ const startServer = async () => {
   }
 
   try {
-    await connectDB();
-    // Clear any stale online flags left over from an ungraceful server restart
-    await User.updateMany({ isOnline: true }, { isOnline: false, status: "offline" });
+    await dbReady;
     server.listen(PORT || 8080, () => {
       console.log("server is running on PORT:" + (PORT || 8080));
     });
@@ -222,4 +267,16 @@ const startServer = async () => {
   }
 };
 
-startServer();
+// Only bind a port when this file is executed directly (npm run dev / node).
+// When imported by the Vercel Function (api/[...all].js) we must NOT listen —
+// Vercel hands requests to the exported http.Server itself.
+const invokedAsScript =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (invokedAsScript) {
+  startServer();
+}
+
+export { app, io, server, SOCKET_PATH };
+export default server;
