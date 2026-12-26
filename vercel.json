@@ -13,7 +13,11 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/probe-test/:path*",
+      "destination": "/api/probe"
+    },
+    {
+      "source": "/((?!api/|probe-test/).*)",
       "destination": "/index.html"
     }
   ]
