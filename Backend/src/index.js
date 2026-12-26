@@ -47,6 +47,40 @@ app.set("trust proxy", 1);
 app.use(express.json());
 app.use(cookieParser());
 
+// CORS + CSRF origin guard. Required when the frontend and backend are
+// deployed to different origins (separate Vercel projects/domains).
+// FRONTEND_URL may contain multiple comma-separated origins.
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const isAllowedOrigin = Boolean(origin) && allowedOrigins.includes(origin);
+
+  if (isAllowedOrigin) {
+    res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    res.set("Access-Control-Allow-Credentials", "true");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  }
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  // CSRF guard: browsers always attach an Origin header to cross-site
+  // mutations. Reject state-changing requests from disallowed origins so
+  // SameSite=None session cookies cannot be abused cross-site.
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && origin && !isAllowedOrigin) {
+    return res.status(403).json({ message: "Forbidden origin" });
+  }
+
+  return next();
+});
+
 // Kick off the DB connection at module load so it overlaps with the first
 // request on cold starts. connectDB() caches the promise across invocations.
 const dbReady = connectDB();

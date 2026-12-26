@@ -16,10 +16,19 @@ export const createOpaqueToken = (expiresInMs) => {
   };
 };
 
+// COOKIE_SAME_SITE controls cross-site cookie behavior:
+//   "strict" (default) — same-origin deployments (combined frontend+backend)
+//   "none"   — split deployments where frontend and backend are different
+//              origins. Requires Secure cookies, which is enforced below.
+const configuredSameSite = (process.env.COOKIE_SAME_SITE || "strict").toLowerCase();
+const sameSite = ["strict", "lax", "none"].includes(configuredSameSite)
+  ? configuredSameSite
+  : "strict";
+
 export const getCookieOptions = () => ({
   httpOnly: true, // Prevent JavaScript access (XSS mitigation)
-  sameSite: "strict", // Mitigate CSRF on cross-site requests
-  secure: process.env.NODE_ENV === "production",
+  sameSite, // Mitigate CSRF; "none"+Secure required for cross-origin deployments
+  secure: process.env.NODE_ENV === "production" || sameSite === "none",
   path: "/",
 });
 
