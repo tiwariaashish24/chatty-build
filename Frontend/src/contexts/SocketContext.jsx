@@ -4,13 +4,21 @@ import SocketContext from './socket-context';
 import { useAuth } from '@/hooks/use-auth';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+// Socket.IO must use the WebSocket transport only: HTTP long-polling cannot
+// survive serverless function invocations (e.g. Vercel Functions).
+const SOCKET_OPTIONS = {
+  withCredentials: true,
+  autoConnect: false,
+  path: '/api/socket.io',
+  transports: ['websocket'],
+};
 
 export const SocketProvider = ({ children }) => {
   const [onlineUsers, setOnlineUsers] = useState([]);
   const { user } = useAuth();
   const userId = user?._id ? String(user._id) : undefined;
   const socket = useMemo(
-    () => (userId ? io(SOCKET_URL, { withCredentials: true, autoConnect: false }) : null),
+    () => (userId ? io(SOCKET_URL, SOCKET_OPTIONS) : null),
     [userId],
   );
 

@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: backendUrl,
           changeOrigin: true,
+          // Socket.IO lives under /api/socket.io and upgrades to WebSocket
+          ws: true,
         },
         '/socket.io': {
           target: env.VITE_SOCKET_PROXY_TARGET || backendUrl,
