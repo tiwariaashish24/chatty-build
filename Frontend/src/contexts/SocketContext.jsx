@@ -9,7 +9,7 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 const SOCKET_OPTIONS = {
   withCredentials: true,
   autoConnect: false,
-  path: '/api/socket.io',
+  path: '/api/realtime',
   transports: ['websocket'],
 };
 

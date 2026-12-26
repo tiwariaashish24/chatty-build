@@ -28,7 +28,9 @@ const server = createServer(app);
 // Socket.IO shares the /api namespace so a single Vercel Function (api/*)
 // serves both REST and realtime traffic. Clients must use the websocket
 // transport (HTTP long-polling cannot survive serverless invocations).
-const SOCKET_PATH = "/api/socket.io";
+// NOTE: no dots in this path — Vercel's edge treats dotted last segments
+// (e.g. /api/socket.io/) as static files and 404s before rewrites run.
+const SOCKET_PATH = "/api/realtime";
 const io = new Server(server, {
   path: SOCKET_PATH,
   cors: {

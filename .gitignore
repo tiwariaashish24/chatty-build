@@ -63,3 +63,5 @@ Frontend/.env
 Frontend/.vite/
 !Frontend/package-lock.json
 !Backend/package-lock.json
+.vercel
+.env*
